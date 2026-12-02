@@ -180,14 +180,10 @@ local CODE_ORDER = {
 }
 
 --- Build the base `--lp-*` var map from the live lvim-utils palette, honouring the
---- `config.theme_lvim` overrides. Falls back to DARK when the palette is unavailable, so the page is
---- always readable.
+--- `config.theme_lvim` overrides.
 ---@return table<string, string>
 local function lvim_vars()
-    local ok, c = pcall(require, "lvim-utils.colors")
-    if not ok or type(c.blend) ~= "function" then
-        return DARK
-    end
+    local c = require("lvim-utils.colors")
     local tl = config.theme_lvim or {}
     -- Is the active theme light or dark? Decide from the background's luminance so KaTeX /
     -- hljs / mermaid pick the matching sub-theme.
@@ -238,10 +234,7 @@ end
 --- themes use the vendored github hljs stylesheet instead and never call this.
 ---@return string css
 local function hljs_css()
-    local ok, c = pcall(require, "lvim-utils.colors")
-    if not ok then
-        return ""
-    end
+    local c = require("lvim-utils.colors")
     local map = (config.theme_lvim or {}).code or {}
     local rules = {
         -- Base surface: text colour + structural layout come from --lp-code-* / style.css; the

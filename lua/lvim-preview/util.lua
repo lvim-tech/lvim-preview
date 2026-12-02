@@ -74,25 +74,6 @@ function M.enabled_exts()
     return set
 end
 
---- Deep-merge `opts` into `target` IN PLACE with the ecosystem's merge semantics: dict tables
---- merge recursively, LISTS and scalars are replaced wholesale. This mirrors
---- `lvim-utils.utils.merge` exactly and exists only as the fallback for a runtime without
---- lvim-utils — `vim.tbl_deep_extend("force", …)` is NOT equivalent (it index-merges arrays, so
---- `filetypes = { "markdown" }` over a 5-element default would leave the last 4 defaults behind).
----@param target table
----@param opts table?
----@return table target
-function M.merge(target, opts)
-    for k, v in pairs(opts or {}) do
-        if type(v) == "table" and type(target[k]) == "table" and not vim.islist(v) then
-            M.merge(target[k], v)
-        else
-            target[k] = v
-        end
-    end
-    return target
-end
-
 --- Whether `host` is a loopback address (127.0.0.0/8, ::1, localhost). Non-loopback binds
 --- expose the preview to the LAN with no auth — health warns, start notes it.
 ---@param host string

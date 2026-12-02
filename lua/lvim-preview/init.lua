@@ -37,7 +37,7 @@ local export = require("lvim-preview.export")
 local qr = require("lvim-preview.qr")
 local tunnel = require("lvim-preview.tunnel")
 
-local ok_utils, utils = pcall(require, "lvim-utils.utils")
+local utils = require("lvim-utils.utils")
 
 local M = {}
 
@@ -218,12 +218,7 @@ local function show_qr(url, note, enter)
     if note then
         lines[#lines + 1] = centred(note)
     end
-    local ok_ui, ui = pcall(require, "lvim-ui")
-    if not ok_ui then
-        notify("scan to open: " .. url) -- lvim-ui absent → the URL is still actionable
-        return
-    end
-    ui.info(lines, {
+    require("lvim-ui").info(lines, {
         title = "Scan to open",
         highlights = highlights,
         enter = enter,
@@ -675,12 +670,9 @@ end
 ---@param opts? LvimPreviewConfig
 ---@return nil
 function M.setup(opts)
-    -- The ecosystem's merge semantics (dicts merge, LISTS replace wholesale). lvim-utils owns
-    -- the shared implementation; util.merge is its byte-for-byte fallback for a runtime without
-    -- it, so both paths behave identically — `vim.tbl_deep_extend` does NOT (it index-merges
-    -- arrays, leaving the tail of a default list behind an override).
-    local merge = (ok_utils and utils.merge) or util.merge
-    merge(config, opts or {})
+    -- The ecosystem's merge semantics (dicts merge, LISTS replace wholesale) — `vim.tbl_deep_extend` does
+    -- NOT (it index-merges arrays, leaving the tail of a default list behind an override).
+    utils.merge(config, opts or {})
 
     theme.refresh()
 
