@@ -86,16 +86,20 @@ so the browser tracks your theme.
 
 - Neovim ≥ 0.12 (`vim.uv`, `vim.base64`, `vim.system`, `vim.fs.root`).
 - A system browser opener (`xdg-open` / `open` / `start` / `wslview`) or a configured `browser`.
-- Optional: **lvim-utils** (palette theme + merge), **lvim-ui** (the `pick` chooser),
-  **lvim-hud** (the serving chip), **lvim-icons** (per-file icons in the chooser). All degrade
-  gracefully when absent.
+- [lvim-utils](https://github.com/lvim-tech/lvim-utils) (palette theme + merge) and
+  [lvim-ui](https://github.com/lvim-tech/lvim-ui) (the `pick` chooser and prompts).
+- Optional: **lvim-hud** (the serving chip), **lvim-icons** (per-file icons in the chooser).
 
 ## Installation
+
+[lvim-pack](https://github.com/lvim-tech/lvim-pack) reads the plugin's `pack.lua` and installs what it requires by itself; with `vim.pack` or any other manager, list those dependencies yourself.
 
 Install with the lvim-tech **lvim-installer**, or with Neovim's native `vim.pack`:
 
 ```lua
 vim.pack.add({
+    { src = "https://github.com/lvim-tech/lvim-utils" },
+    { src = "https://github.com/lvim-tech/lvim-ui" },
     { src = "https://github.com/lvim-tech/lvim-preview" },
 })
 
@@ -604,8 +608,8 @@ highlighter, pdf.js for the artifact viewer, and one stylesheet.
 
 ## Health
 
-`:checkhealth lvim-preview` checks the Neovim / `bit` runtime, the optional ecosystem
-integrations, the browser opener, config validity, the **security posture of the bind address**,
+`:checkhealth lvim-preview` checks the Neovim / `bit` runtime, the required plugins and the
+optional integrations, the browser opener, config validity, the **security posture of the bind address**,
 and the integrity of every vendored asset.
 
 ## License

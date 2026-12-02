@@ -1,7 +1,7 @@
 -- lvim-preview.health: :checkhealth lvim-preview. Reports the things that make a live preview
 -- fail in ways the browser alone cannot explain: a Neovim too old for the uv/base64/system APIs
--- the server leans on, a missing LuaJIT `bit` (the WS handshake needs sha1), the optional
--- ecosystem integrations (lvim-ui picker, lvim-hud chip, lvim-icons, lvim-utils palette theme),
+-- the server leans on, a missing LuaJIT `bit` (the WS handshake needs sha1), a missing
+-- required plugin (lvim-utils, lvim-ui), the optional integrations (lvim-hud chip, lvim-icons),
 -- a browser opener that is not resolvable, a config that is internally inconsistent, the
 -- SECURITY posture of a non-loopback bind (LAN-exposed, no auth), and — the offline guarantee —
 -- the integrity/presence of every vendored render asset. Read-only: it never mutates state.
@@ -92,7 +92,7 @@ local function check_runtime(h)
     end
 end
 
---- Optional ecosystem integrations.
+--- Required plugins and optional ecosystem integrations.
 ---@param h table
 local function check_integrations(h)
     local ok_colors, colors = pcall(require, "lvim-utils.colors")
@@ -102,17 +102,21 @@ local function check_integrations(h)
                 .. "palette, headings + code from the editor's tree-sitter highlight groups)"
         )
     else
-        h.warn('lvim-utils not found — theme = "lvim" falls back to a fixed dark palette')
+        h.error("lvim-utils not found — required (palette theme, config merge); the plugin cannot load")
+    end
+    if pcall(require, "lvim-ui") then
+        h.ok("lvim-ui found (:LvimPreview pick chooser + prompts)")
+    else
+        h.error("lvim-ui not found — required (chooser, prompts)")
     end
     for _, mod in ipairs({
-        { "lvim-ui", ":LvimPreview pick chooser" },
-        { "lvim-hud.chrome.parts", "themed `hud_segment()` serving marker" },
-        { "lvim-icons", "per-file icons in the chooser" },
+        { "lvim-hud.chrome.parts", "themed `hud_segment()` serving marker", "the marker is plain text" },
+        { "lvim-icons", "per-file icons in the chooser", "every row gets the same document glyph" },
     }) do
         if pcall(require, mod[1]) then
             h.ok(("%s found (%s)"):format(mod[1], mod[2]))
         else
-            h.info(("%s not found — %s degrades gracefully"):format(mod[1], mod[2]))
+            h.info(("%s not found (optional) — %s"):format(mod[1], mod[3]))
         end
     end
 end

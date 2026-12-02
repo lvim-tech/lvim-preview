@@ -780,8 +780,8 @@ See |lvim-preview-artifacts| for the artifact spec and handle contract, and
 ==============================================================================
 14. HEALTH                                              *lvim-preview-health*
 
-:checkhealth lvim-preview checks the Neovim / LuaJIT `bit` runtime, the optional
-ecosystem integrations (lvim-utils / lvim-ui / lvim-hud / lvim-icons), the
+:checkhealth lvim-preview checks the Neovim / LuaJIT `bit` runtime, the required
+plugins (lvim-utils / lvim-ui), the optional ones (lvim-hud / lvim-icons), the
 browser opener, config validity (including which render kinds `filetypes`
 actually enables), the SECURITY posture of the bind address and of
 `artifact.allow_client_messages`, the integrity of every vendored render asset
