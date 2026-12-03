@@ -284,8 +284,9 @@ end
 ---@param src string  absolute source path
 ---@return string out  absolute, normalised
 local function resolve_out(arg, src)
-    local base = vim.fn.fnamemodify(src, ":t:r") .. ".html"
-    if arg and arg ~= "" then
+    -- A bare `pdf` is not a file name: it asks for the default name as a PDF.
+    local base = vim.fn.fnamemodify(src, ":t:r") .. (arg == "pdf" and ".pdf" or ".html")
+    if arg and arg ~= "" and arg ~= "pdf" then
         local p = vim.fs.normalize(vim.fn.fnamemodify(arg, ":p"))
         if arg:sub(-1) == "/" or vim.fn.isdirectory(p) == 1 then
             return p:gsub("/$", "") .. "/" .. base
@@ -318,8 +319,116 @@ local function write_file(html, out)
     )
 end
 
---- Export the current buffer to a self-contained HTML file.
----@param arg string?  optional output path (file or directory)
+-- What a PDF page adds to the exported document: margins, the backgrounds of code and tables kept, long code
+-- lines wrapped (paper cannot scroll) and no block cut in half where it fits on a page.
+local PRINT_CSS = [[
+@page { margin: 16mm 14mm; }
+* { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.lp-body { max-width: none; margin: 0; padding: 0; }
+.lp-body pre, .lp-body pre code { white-space: pre-wrap; overflow-wrap: anywhere; }
+.lp-body pre, .lp-body table, .lp-body img, .lp-body svg { break-inside: avoid; }
+.lp-body h1, .lp-body h2, .lp-body h3, .lp-body h4 { break-after: avoid; }
+]]
+
+--- The argv prefix of the browser that prints: `export.pdf.cmd`, else the first Chromium-family one on PATH.
+---@return string[]?
+function M.pdf_browser()
+    local pdf = config.export.pdf or {}
+    if pdf.cmd then
+        local argv = type(pdf.cmd) == "table" and vim.list_slice(pdf.cmd) or { pdf.cmd }
+        return vim.fn.executable(argv[1]) == 1 and argv or nil
+    end
+    for _, exe in ipairs({ "google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "brave-browser" }) do
+        if vim.fn.executable(exe) == 1 then
+            return { exe }
+        end
+    end
+    return nil
+end
+
+--- The document as it is printed: always the light theme (a dark page loses its background on paper).
+---@param kind string
+---@param content string
+---@param title string
+---@return string html
+local function build_print_html(kind, content, title)
+    local live = config.theme
+    config.theme = "light"
+    local ok, html = pcall(M.build_html, kind, content, title)
+    config.theme = live
+    theme.refresh() -- the live pages keep the user's theme
+    if not ok then
+        error(html)
+    end
+    -- The END of the head, found with what follows it: the inlined libraries carry a literal `</head>` of their own,
+    -- and a style put there breaks the script.
+    local at = assert(html:find("\n</head>\n<body>", 1, true))
+    return html:sub(1, at) .. "<style>" .. PRINT_CSS .. "</style>\n" .. html:sub(at + 1)
+end
+
+--- Print the document to `out` with a headless browser, in the background.
+---@param html string
+---@param out string
+---@param src string  the source file: the page is printed from ITS directory, so relative images resolve
+---@return nil
+local function write_pdf(html, out, src)
+    local argv = M.pdf_browser()
+    if not argv then
+        vim.notify(
+            "lvim-preview: PDF export needs Chrome or Chromium (set export.pdf.cmd to name one)",
+            vim.log.levels.ERROR
+        )
+        return
+    end
+    local page = ("%s/.%s.lvim-preview-%d.html"):format(
+        vim.fn.fnamemodify(src, ":h"),
+        vim.fn.fnamemodify(src, ":t:r"),
+        vim.uv.hrtime()
+    )
+    local fd, err = io.open(page, "wb")
+    if not fd then
+        vim.notify("lvim-preview: cannot write " .. page .. ": " .. tostring(err), vim.log.levels.ERROR)
+        return
+    end
+    fd:write(html)
+    fd:close()
+    vim.fn.mkdir(vim.fn.fnamemodify(out, ":h"), "p")
+    -- A profile of its own: with the user's profile an already running browser takes the call and prints nothing.
+    local profile = vim.fn.tempname()
+    -- Written beside the target and moved over it, so a failed run never leaves a half or a stale file as "done".
+    local part = out .. ".part"
+    vim.list_extend(argv, {
+        "--headless=new",
+        "--disable-gpu",
+        "--user-data-dir=" .. profile,
+        "--no-pdf-header-footer",
+        -- time for highlight.js, KaTeX and Mermaid to draw before the page is printed
+        "--virtual-time-budget=" .. ((config.export.pdf or {}).render_ms or 10000),
+        "--print-to-pdf=" .. part,
+        vim.uri_from_fname(page),
+    })
+    local function done(res)
+        os.remove(page)
+        vim.fn.delete(profile, "rf")
+        local stat = vim.uv.fs_stat(part)
+        if res.code ~= 0 or not stat or stat.size == 0 or not vim.uv.fs_rename(part, out) then
+            os.remove(part)
+            vim.notify(
+                ("lvim-preview: PDF export failed (exit %d): %s"):format(res.code, vim.trim(res.stderr or "")),
+                vim.log.levels.ERROR
+            )
+            return
+        end
+        vim.notify(
+            ("lvim-preview: exported %s (%s)"):format(vim.fn.fnamemodify(out, ":~"), human_size(stat.size)),
+            vim.log.levels.INFO
+        )
+    end
+    vim.system(argv, { text = true, timeout = 120000 }, vim.schedule_wrap(done))
+end
+
+--- Export the current buffer to a self-contained HTML file, or to a PDF when the target ends in `.pdf`.
+---@param arg string?  optional output path (file or directory), or `pdf`
 ---@return nil
 function M.run(arg)
     local buf = vim.api.nvim_get_current_buf()
@@ -339,8 +448,17 @@ function M.run(arg)
 
     local content = table.concat(vim.api.nvim_buf_get_lines(buf, 0, -1, false), "\n")
     local title = vim.fn.fnamemodify(src, ":t")
-    local html = M.build_html(kind, content, title)
-    local out = resolve_out(arg, vim.fs.normalize(vim.fn.fnamemodify(src, ":p")))
+    local source = vim.fs.normalize(vim.fn.fnamemodify(src, ":p"))
+    local out = resolve_out(arg, source)
+    local pdf = out:lower():match("%.pdf$") ~= nil
+    local html = (pdf and build_print_html or M.build_html)(kind, content, title)
+    local function write()
+        if pdf then
+            write_pdf(html, out, source)
+        else
+            write_file(html, out)
+        end
+    end
 
     if vim.fn.filereadable(out) == 1 then
         -- Never clobber silently, and never a raw vim.ui — the canonical themed picker confirms.
@@ -352,13 +470,13 @@ function M.run(arg)
             items = { { label = "Overwrite" }, { label = "Cancel" } },
             callback = function(confirmed, index)
                 if confirmed and index == 1 then
-                    write_file(html, out)
+                    write()
                 end
             end,
         })
         return
     end
-    write_file(html, out)
+    write()
 end
 
 return M

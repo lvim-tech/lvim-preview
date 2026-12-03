@@ -642,7 +642,14 @@ local function register_command()
             local words = vim.split(vim.trim(line), "%s+")
             if #words > 2 or (#words == 2 and arg == "") then
                 -- Both `start` and `export` take a path argument — complete it against the fs.
-                if words[2] == "start" or words[2] == "export" then
+                if words[2] == "export" then
+                    local files = vim.fn.getcompletion(arg, "file")
+                    if ("pdf"):find(arg, 1, true) == 1 then
+                        table.insert(files, 1, "pdf")
+                    end
+                    return files
+                end
+                if words[2] == "start" then
                     return vim.fn.getcompletion(arg, "file")
                 end
                 if words[2] == "open" then
@@ -661,7 +668,7 @@ local function register_command()
                 return arg == "" or c:find(arg, 1, true) == 1
             end, SUBCOMMANDS)
         end,
-        desc = "lvim-preview: start [file] | stop | open [artifact-id] | artifacts | qr | status | pick | export [path]",
+        desc = "lvim-preview: start [file] | stop | open [artifact-id] | artifacts | qr | status | pick | export [path | pdf]",
     })
 end
 

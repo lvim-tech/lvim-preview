@@ -64,6 +64,7 @@
 ---                            libraries the document actually uses (a plain note stays tens of KB);
 ---                            "all" force-inlines every feature-enabled library (for a document that
 ---                            builds its diagrams/math dynamically after load).
+---@field pdf   { cmd: string|string[]|nil, render_ms: integer }  PDF export through a headless browser
 
 ---@class LvimPreviewArtifactConfig
 ---@field prefix                string   reserved URL namespace for registered artifacts
@@ -347,6 +348,14 @@ return {
         -- "all" — force every feature-enabled library in, for a document that builds its content
         --   dynamically after load (a diagram assembled by client script, math added by hand).
         embed = "auto",
+        -- `:LvimPreview export pdf` (or any `.pdf` target) prints the document, in the light theme, with a
+        -- headless Chromium-family browser.
+        pdf = {
+            -- nil → the first of google-chrome, chromium, brave on PATH. A command string or an argv list.
+            cmd = nil,
+            -- how long the page may take to draw its code colours, math and diagrams before it is printed
+            render_ms = 10000,
+        },
     },
     -- Build ARTIFACTS: a file some OTHER plugin produced (a compiled PDF, a generated HTML)
     -- that this server displays and live-reloads on the producer's signal. See artifact.lua —

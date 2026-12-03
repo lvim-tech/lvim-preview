@@ -117,7 +117,7 @@ require("lvim-preview").setup()
 | `:LvimPreview qr`         | Show a scannable QR of the preview URL — a phone on the LAN opens it. |
 | `:LvimPreview status`     | Report address / port / root / previewed file / clients / theme.   |
 | `:LvimPreview pick`       | Choose a previewable file under the root (lvim-ui select).         |
-| `:LvimPreview export [path]` | Write the current buffer to a self-contained offline `.html` file. |
+| `:LvimPreview export [path]` | Write the current buffer to a self-contained offline `.html` file, or to a PDF (`export pdf`, or a `.pdf` path). |
 
 ## Configuration
 
@@ -256,7 +256,8 @@ require("lvim-preview").setup({
     -- .html file that opens offline (rendered body + theme + inlined libraries with data: fonts).
     export = {
         dir = nil, -- nil = write beside the source file (basename.html); a dir path writes there
-        embed = "auto", -- "auto" = inline ONLY the libraries the document uses (plain note stays small);
+        embed = "auto",
+        pdf = { cmd = nil, render_ms = 10000 }, -- PDF export: the headless browser and its drawing time -- "auto" = inline ONLY the libraries the document uses (plain note stays small);
         -- "all" = force every feature-enabled library in (for a page that builds content after load)
     },
     -- Build artifacts: files another plugin PRODUCES, served and reloaded on its signal.
@@ -460,7 +461,12 @@ diagrams or math dynamically after load.
 - The **current theme** is snapshotted into the file, so an export opened weeks later does not depend
   on the editor being open.
 
+A `.pdf` target (or the word `pdf`, for `<buffer>.pdf`) prints the same document instead, always in the light
+theme, with a headless Chrome, Chromium or Brave found on PATH (`export.pdf.cmd` names another one).
+
 ```vim
+:LvimPreview export pdf                  " → <buffer>.pdf beside the file
+:LvimPreview export ~/public/notes.pdf   " → an explicit PDF
 :LvimPreview export                      " → <buffer>.html beside the file
 :LvimPreview export ~/public/notes.html  " → an explicit path
 :LvimPreview export ~/public/            " → ~/public/<buffer>.html
