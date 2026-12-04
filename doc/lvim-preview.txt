@@ -127,6 +127,10 @@ its default:
       export = {              -- :LvimPreview export; see |lvim-preview-export|
           dir = nil,          -- nil = beside the source file; else a dir path
           embed = "auto",     -- "auto" = inline only used libs | "all" = force all
+          pdf = {             -- see |lvim-preview-export-pdf|
+              cmd = nil,        -- nil = the first Chrome/Chromium/Brave on PATH
+              render_ms = 10000, -- page time for diagrams and math to draw
+          },
       },
       artifact = {            -- see |lvim-preview-artifacts|
           prefix = "/@lvim-artifact/",
@@ -195,10 +199,12 @@ previewable.
                             registered artifacts / client count / theme.
 :LvimPreview pick           Choose a previewable file under the root through the
                             lvim-ui select picker (lvim-icons per row).
-:LvimPreview export [path]  Write the current buffer to a self-contained offline
+:LvimPreview export [path | pdf]
+                            Write the current buffer to a self-contained offline
                             .html file. Omitted: the buffer's basename with
                             .html, beside the source (or under `export.dir`). A
-                            path may be a file or a directory. See
+                            path may be a file or a directory. `pdf`, or a path
+                            ending in .pdf, writes a PDF instead. See
                             |lvim-preview-export|.
 
 ==============================================================================
@@ -599,7 +605,7 @@ INVERSE SEARCH
 9. STATIC EXPORT                                       *lvim-preview-export*
 
 >vim
-  :LvimPreview export [path]
+  :LvimPreview export [path | pdf]
 <
 Write the current Markdown or org buffer (unsaved edits included) to ONE
 self-contained HTML file that opens straight from the filesystem — no server,
@@ -639,7 +645,25 @@ On success the written path and the file size are reported. >vim
   :LvimPreview export                       " -> <buffer>.html beside the file
   :LvimPreview export ~/public/notes.html   " -> an explicit path
   :LvimPreview export ~/public/             " -> ~/public/<buffer>.html
+  :LvimPreview export pdf                   " -> <buffer>.pdf beside the file
+  :LvimPreview export ~/public/notes.pdf    " -> an explicit PDF path
 <
+
+PDF                                                 *lvim-preview-export-pdf*
+
+`export pdf`, or a target ending in `.pdf`, prints the same self-contained page
+with an installed Chromium browser run headless:
+
+  - the browser is `export.pdf.cmd` (a string or an argv list), else the first
+    of google-chrome, google-chrome-stable, chromium, chromium-browser and
+    brave-browser found on PATH; the `browser` option is not used for this;
+  - the page is always printed with the light theme; the live preview keeps
+    its own;
+  - `export.pdf.render_ms` is the page time given to diagrams and math before
+    printing;
+  - it runs in the background and reports the written path, or the error;
+  - images with relative paths resolve, because the temporary page is written
+    beside the source and removed afterwards.
 ==============================================================================
 10. THEME                                               *lvim-preview-theme*
 
@@ -759,7 +783,7 @@ require("lvim-preview").preview_file(p) Preview an explicit path.
 require("lvim-preview").stop(file?)     Stop everything, or one document.
 require("lvim-preview").open()          Re-open the browser tab.
 require("lvim-preview").pick()          Open the file chooser.
-require("lvim-preview").export(path?)   Export the current buffer to static HTML.
+require("lvim-preview").export(path?)   Export the current buffer to HTML or PDF.
 require("lvim-preview").status()        Notify the current status.
 require("lvim-preview").is_running()    -> boolean
 require("lvim-preview").is_previewing(b?)  -> boolean, for a statusline
