@@ -104,9 +104,8 @@ function M.hud_segment(opts)
             return M.is_previewing(ctx.buf)
         end,
         content = function(ctx)
-            local ok, parts = pcall(require, "lvim-hud.chrome.parts")
-            local text = " " .. M.status_text(ctx.buf) .. " "
-            return ok and parts.seg("Green", text) or text
+            -- (a segment of the lvim-hud chrome: it is only ever called by lvim-hud itself)
+            return require("lvim-hud.chrome.parts").seg("Green", " " .. M.status_text(ctx.buf) .. " ")
         end,
     }
 end
