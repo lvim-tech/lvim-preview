@@ -330,7 +330,7 @@ function M.shell(kind, content, urlpath, nonce)
         '<meta name="viewport" content="width=device-width, initial-scale=1.0">',
         "<title>lvim-preview</title>",
     }
-    local body_class = "lp-body markdown-body"
+    local body_class = "lp-body markdown-body lp-kind-" .. tostring(kind)
 
     -- The vendored render libraries this page links — chosen by the shared selector (M.assets) so
     -- the live page and the static export can never disagree about what a document needs. The live
@@ -393,6 +393,7 @@ local function artifact_cfg(art, kind)
         kind = kind,
         path = art.url_path,
         features = client_features(),
+        pdf_scale = require("lvim-preview.sizes").pdf_scale(),
         artifact = {
             id = art.id,
             file = art.name,
@@ -495,7 +496,8 @@ end
 function M.inject_reload(html, art)
     local cfg = art and artifact_cfg(art, "html")
         or ("<script>window.__lvimPreview = %s;</script>"):format(vim.json.encode({ kind = "html" }))
-    local inject = cfg .. "\n" .. script("client.js")
+    local css = require("lvim-preview.sizes").html_css()
+    local inject = cfg .. "\n" .. (css ~= "" and ('<style id="lp-sizes">%s</style>\n'):format(css) or "") .. script("client.js")
     if html:find("</head>") then
         -- `%` is the escape character in a gsub REPLACEMENT string, and the injected JSON can
         -- legitimately contain one (a percent-encoded artifact path, a `%` in a title), which

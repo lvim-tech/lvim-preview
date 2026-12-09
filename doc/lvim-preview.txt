@@ -15,6 +15,7 @@ CONTENTS                                                      *lvim-preview*
   8. Build artifacts ........................ |lvim-preview-artifacts|
   9. Static export .......................... |lvim-preview-export|
  10. Theme .................................. |lvim-preview-theme|
+     Sizes .................................. |lvim-preview-sizes|
  11. Safety ................................. |lvim-preview-safety|
  12. Vendored assets ........................ |lvim-preview-vendor|
  13. API .................................... |lvim-preview-api|
@@ -708,6 +709,33 @@ LIVE UPDATES                                      *lvim-preview-theme-live*
   changing the theme in the editor recolours the browser's document, headings and
   code at once, with no reload. The static export snapshots the generated CSS, so
   an exported file carries these exact code colours offline.
+
+==============================================================================
+SIZES                                                     *lvim-preview-sizes*
+
+`sizes` sets the size of the elements of what the preview shows, per kind of
+file: >lua
+    sizes = {
+        ["*"] = { h1 = "2em", h2 = "1.5em", code = "85%" },
+        markdown = { h1 = "2.6em", ["blockquote p"] = "0.9em" },
+        org = {},
+        html = { h1 = "2em" },
+        pdf = { scale = 1.5 },
+    }
+<
+  "markdown" and "org" are the documents ("*" is for both; the kind's own table
+  wins). "html" is an authored page or an HTML artifact (empty by default: the
+  author's styling stays). "pdf" is the viewer's start zoom, 0.25 to 6.
+
+  An ELEMENT is a name (base h1 .. h6 p li blockquote table code pre math
+  math_display mermaid) or ANY CSS selector of your own, looked for inside the
+  document only. The defaults are GitHub's sizes; everything you set is read.
+
+  A SIZE is a number (2 = 2em), a CSS length ("18px", "85%"), or a table of CSS
+  properties: { ["font-size"] = "1.4em", ["line-height"] = 1.3 }. Only plain
+  lengths and plain selectors are written; the rest is skipped and
+  `:checkhealth lvim-preview` says which. The sizes ride with the theme, so a
+  changed value is live in the open page, and the static export carries them.
 
 ==============================================================================
 11. SAFETY                                               *lvim-preview-safety*

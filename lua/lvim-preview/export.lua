@@ -259,7 +259,7 @@ function M.build_html(kind, content, title)
         "<head>",
         table.concat(head, "\n"),
         "</head>",
-        '<body><article class="lp-body markdown-body" id="lp-content">' .. rendered .. "</article></body>",
+        '<body><article class="lp-body markdown-body lp-kind-' .. kind .. '" id="lp-content">' .. rendered .. "</article></body>",
         "</html>",
     }, "\n")
     return html, assets

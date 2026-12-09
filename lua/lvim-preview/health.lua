@@ -292,6 +292,15 @@ local function check_config(h)
         h.error(("picker.depth must be a number >= 1 (got %s)"):format(vim.inspect(pd)))
     end
 
+    -- sizes: a value that is not a plain length / selector is skipped when the CSS is written, so say it here
+    local size_problems = require("lvim-preview.sizes").problems()
+    for _, m in ipairs(size_problems) do
+        h.warn("sizes: " .. m)
+    end
+    if #size_problems == 0 then
+        h.ok("sizes: every configured element is valid")
+    end
+
     -- Static export (:LvimPreview export). embed decides conditional vs forced inlining; dir, when
     -- set, must be a directory the export can write into.
     local ex = config.export or {}

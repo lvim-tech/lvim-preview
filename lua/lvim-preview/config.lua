@@ -334,6 +334,37 @@ return {
             todo_keywords = { "TODO", "DONE" },
         },
     },
+    -- The size of the elements of what the preview shows, per kind of file (see lvim-preview.sizes):
+    -- "markdown" / "org" are the documents ("*" is for both), "html" is an authored page or an HTML artifact
+    -- (nothing by default: an author's own styling is left alone), "pdf" is the viewer's start zoom.
+    -- An element is a name (base, h1 … h6, p, li, blockquote, table, code, pre, math, math_display, mermaid) or
+    -- ANY CSS selector of your own, e.g. `["blockquote p"] = "0.9em"`. A size is a number (em), a CSS length
+    -- ("18px", "85%"), or a table of CSS properties (`{ ["font-size"] = "1.4em", ["line-height"] = 1.3 }`).
+    -- These are the defaults the page has without any of it (GitHub's own sizes); change or add as you like.
+    sizes = {
+        ["*"] = {
+            base = "16px",
+            h1 = "2em",
+            h2 = "1.5em",
+            h3 = "1.25em",
+            h4 = "1em",
+            h5 = "0.875em",
+            h6 = "0.85em",
+            p = "1em",
+            li = "1em",
+            blockquote = "1em",
+            table = "1em",
+            code = "85%",
+            pre = "85%",
+            math = "1.21em",
+            math_display = "1.21em",
+            mermaid = 1,
+        },
+        markdown = {},
+        org = {},
+        html = {},
+        pdf = { scale = 1.25 },
+    },
     -- Static export: `:LvimPreview export [path]` writes the current markdown/org buffer to ONE
     -- self-contained .html file that opens offline — the rendered body, the theme, and every
     -- vendored library it uses (with KaTeX's fonts as data: URIs) inlined. It is a SNAPSHOT: no

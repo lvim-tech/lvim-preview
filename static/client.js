@@ -380,7 +380,8 @@
   // text-layer div), textLayer (its pdf.js object) } — everything after `vp` is null while unpainted.
   // A page's wrap is a correctly-SIZED placeholder from load; `canvas` exists only while the page
   // is painted (see the lazy machinery below).
-  var pdf = { doc: null, scale: 1.25, loading: false, pages: [], observer: null };
+  var PDF_START = typeof CFG.pdf_scale === "number" ? CFG.pdf_scale : 1.25;
+  var pdf = { doc: null, scale: PDF_START, loading: false, pages: [], observer: null };
 
   function pdfLib(cb) {
     if (window.pdfjsLib) return cb(window.pdfjsLib);
@@ -753,7 +754,7 @@
     if (!pdf.doc || pdf.loading) return;
     var pos = capturePosition();
     var old = pdf.scale;
-    pdf.scale = Math.min(6, Math.max(0.25, delta === 0 ? 1.25 : pdf.scale + delta));
+    pdf.scale = Math.min(6, Math.max(0.25, delta === 0 ? PDF_START : pdf.scale + delta));
     pdf.loading = true;
     // Re-lay the placeholders at the new scale and land on the same content — the pixel offset
     // scales with the zoom ratio. getPage is cached, so this is cheap; only visible pages repaint.

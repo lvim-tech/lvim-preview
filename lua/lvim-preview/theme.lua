@@ -270,6 +270,14 @@ end
 --- Assemble the theme CSS string for the current config.theme.
 ---@return string css
 function M.build()
+    -- the sizes of the document's elements ride with the theme: one block, pushed live with it
+    local sizes = require("lvim-preview.sizes").css()
+    return M.build_theme() .. "\n" .. sizes
+end
+
+--- The colours only (see `build`).
+---@return string css
+function M.build_theme()
     local theme = config.theme
     if theme == "light" then
         return block(LIGHT, ":root")

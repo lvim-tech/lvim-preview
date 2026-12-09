@@ -256,6 +256,14 @@ require("lvim-preview").setup({
             todo_keywords = { "TODO", "DONE" }, -- keyword set the org parser treats as TODO states
         },
     },
+    -- The size of the elements per kind of file (see "Sizes"): names or any CSS selector of your own.
+    sizes = {
+        ["*"] = { base = "16px", h1 = "2em", h2 = "1.5em", h3 = "1.25em", h4 = "1em", h5 = "0.875em", h6 = "0.85em" },
+        markdown = {},
+        org = {},
+        html = {},
+        pdf = { scale = 1.25 },
+    },
     -- Static export: `:LvimPreview export [path]` writes the current buffer to ONE self-contained
     -- .html file that opens offline (rendered body + theme + inlined libraries with data: fonts).
     export = {
@@ -541,6 +549,31 @@ handle:close() --  unregister; the last document/artifact closed stops the serve
 - **Inverse search** (ctrl-click in the viewer → your editor) requires BOTH
   `artifact.allow_client_messages = true` and an `on_message` handler on that artifact. The
   handler receives `{ type = "synctex_edit", path, page, x, y }` on the main thread.
+
+## Sizes
+
+`sizes` sets the size of the elements of what the preview shows, **per kind of file**:
+
+```lua
+sizes = {
+    ["*"] = { h1 = "2em", h2 = "1.5em", code = "85%" },  -- every document kind (markdown and org)
+    markdown = { h1 = "2.6em", ["blockquote p"] = "0.9em" },  -- this kind's own wins over "*"
+    org = {},
+    html = { h1 = "2em" },   -- an authored page / an HTML artifact; empty by default, the author's styling stays
+    pdf = { scale = 1.5 },   -- the PDF viewer's start zoom (0.25 .. 6); `0` resets to it
+}
+```
+
+- **An element** is a name — `base` (the whole document), `h1` … `h6`, `p`, `li`, `blockquote`, `table`, `code`
+  (inline), `pre` (code blocks), `math`, `math_display` (KaTeX), `mermaid` (a diagram, as a factor) — **or any CSS
+  selector of your own**: `["blockquote p"] = "0.9em"`, `[".callout"] = "1.1em"`, `["a[href^='http']"] = "0.95em"`.
+  Your selectors are looked for inside the document only; the defaults (`["*"]` above, GitHub's own sizes) stay
+  unless you change them, and everything you set is read — the named ones and yours alike.
+- **A size** is a number (`2` = `2em`), a CSS length (`"18px"`, `"85%"`, `"1.2rem"`), or a table of CSS
+  properties for more than the size: `{ ["font-size"] = "1.4em", ["line-height"] = 1.3 }`.
+- The sizes ride with the theme, so a changed value is live in the open page like a colour is, and the
+  static export carries them. Only plain lengths and plain selectors are written (no braces, `;` or
+  comments); the rest is skipped and `:checkhealth lvim-preview` says which.
 
 ## Theme
 
