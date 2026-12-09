@@ -51,6 +51,10 @@ so the browser tracks your theme.
   act. `:checkhealth lvim-preview` warns when the bound address is non-loopback, and a non-loopback
   **start** is never silent: it emits a loud warning with the reachable URL(s) and pops a scannable
   QR so a phone opens the preview without typing an IP (both governed by the `lan` config).
+- **A Content-Security-Policy on every document page** — raw HTML in a document goes out verbatim (CommonMark
+  requires it), so a README you did not write could carry an `onerror=` handler or a `<script>`. The policy lets
+  only the vendored scripts and the page's one config block (by a fresh nonce) run, forbids frames, objects and
+  forms, and lets nothing but images and the WebSocket leave the page.
 - **Path-traversal guarded** — every request is resolved on a segment stack that can never
   escape the root; no directory listings; dotfiles are served (set `serve_hidden = false` to hide them).
 - **The browser never drives the editor beyond two narrow, separately gated messages** — every

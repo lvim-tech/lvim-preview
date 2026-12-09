@@ -90,7 +90,8 @@ end
 ---@param status string        e.g. "200 OK"
 ---@param content_type string
 ---@param body string
-local function respond(client, status, content_type, body)
+---@param extra string?  more header lines, each ending in "\r\n"
+local function respond(client, status, content_type, body, extra)
     local head = "HTTP/1.1 "
         .. status
         .. "\r\n"
@@ -105,6 +106,8 @@ local function respond(client, status, content_type, body)
         -- and warn the user instead of silently starting on another port (server/init.bind_scan).
         .. "Server: lvim-preview\r\n"
         .. "Cache-Control: no-store\r\n"
+        .. "X-Content-Type-Options: nosniff\r\n"
+        .. (extra or "")
         .. "Connection: close\r\n\r\n"
     client:write(head .. body, function()
         pcall(function()
@@ -296,17 +299,24 @@ local function serve_doc(client, urlpath)
     -- Wrap a document in the shell; in documents mode also harvest the sub-resources it references
     -- (from the rendered BODY — the page embeds it as escaped JSON) so the browser's follow-up image
     -- requests pass the allowlist above.
-    local function serve_document(html, body)
+    local function serve_document(html, body, nonce)
         if docs_only and doc and body then
             doc.assets = template.local_refs(body, urlpath)
         end
-        respond(client, "200 OK", "text/html; charset=utf-8", html)
+        respond(client, "200 OK", "text/html; charset=utf-8", html, "Content-Security-Policy: " .. template.csp(nonce) .. "\r\n")
+    end
+
+    -- shell + serve in one: the page and its policy carry the same fresh nonce
+    local function serve_shell(content)
+        local nonce = template.nonce()
+        local html, body = template.shell(kind, content, urlpath, nonce)
+        serve_document(html, body, nonce)
     end
 
     -- A previewed markdown/org buffer: wrap its CACHED (possibly unsaved) content in the
     -- shell so first paint already reflects the editor; WS `update` frames then keep it live.
     if doc and kind and doc.content ~= nil then
-        return serve_document(template.shell(kind, doc.content, urlpath))
+        return serve_shell(doc.content)
     end
 
     read_file(path, function(data)
@@ -317,7 +327,7 @@ local function serve_doc(client, urlpath)
         -- such as a linked .md. In documents mode a non-registered previewable file only reaches here
         -- as an allowlisted sub-resource, so it falls through to its raw bytes below.
         if kind and (doc or not docs_only) then
-            return serve_document(template.shell(kind, data, urlpath))
+            return serve_shell(data)
         end
         respond(client, "200 OK", mime.for_path(path), data)
     end)

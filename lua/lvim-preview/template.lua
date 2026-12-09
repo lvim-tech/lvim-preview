@@ -163,6 +163,38 @@ local function initial_block(content)
     return ('<script id="lp-initial" type="application/json">%s</script>'):format(json)
 end
 
+--- A fresh nonce for one page: the only inline script the page may run is the one that carries it.
+---@return string
+function M.nonce()
+    local bytes = vim.uv.random(16)
+    return (bytes:gsub(".", function(c)
+        return ("%02x"):format(c:byte())
+    end))
+end
+
+--- The Content-Security-Policy of a document page. The document is untrusted text rendered to HTML, and
+--- raw HTML in it goes out verbatim (CommonMark requires that): this is what keeps an `onerror=` handler or
+--- an injected `<script>` from running in the page's origin, where it could read every file the server
+--- serves. Only the vendored scripts (same origin) and the one config block (by `nonce`) run; images may
+--- come from anywhere (a README's badges), nothing else may leave the page except the WebSocket.
+---@param nonce string
+---@return string
+function M.csp(nonce)
+    return table.concat({
+        "default-src 'none'",
+        ("script-src 'self' 'nonce-%s'"):format(nonce),
+        "style-src 'self' 'unsafe-inline'",
+        "img-src * data: blob:",
+        "media-src * data: blob:",
+        "font-src 'self' data:",
+        "connect-src 'self' ws: wss:",
+        "object-src 'none'",
+        "frame-src 'none'",
+        "base-uri 'none'",
+        "form-action 'none'",
+    }, "; ")
+end
+
 --- The `features` block handed to client.js — only the flags the CLIENT actually reads. Options
 --- that are decided server-side (which vendored scripts to load, the org TODO keyword set) are
 --- deliberately not mirrored here: a config field on the page that nothing reads is dead surface.
@@ -291,7 +323,7 @@ end
 ---@return string? body  the server-rendered document HTML (nil if rendered client-side) — the caller
 ---                       harvests `local_refs` from THIS, not the page (the page embeds it as escaped
 ---                       JSON, where an `src="…"` scan would not match).
-function M.shell(kind, content, urlpath)
+function M.shell(kind, content, urlpath, nonce)
     local features = config.features or {}
     local head = {
         '<meta charset="UTF-8">',
@@ -332,7 +364,10 @@ function M.shell(kind, content, urlpath)
             settle = math.max(0, back.settle or 300),
         } or nil,
     })
-    head[#head + 1] = ("<script>window.__lvimPreview = %s;</script>"):format(cfg)
+    head[#head + 1] = ('<script%s>window.__lvimPreview = %s;</script>'):format(
+        nonce and (' nonce="%s"'):format(nonce) or "",
+        cfg
+    )
     head[#head + 1] = initial_block(rendered or content)
     head[#head + 1] = script("client.js")
 
