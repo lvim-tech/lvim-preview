@@ -88,7 +88,7 @@ so the browser tracks your theme.
 
 ## Requirements
 
-- Neovim ≥ 0.12 (`vim.uv`, `vim.base64`, `vim.system`, `vim.fs.root`).
+- Neovim ≥ 0.13 (`vim.uv`, `vim.base64`, `vim.system`, `vim.fs.root`).
 - A system browser opener (`xdg-open` / `open` / `start` / `wslview`) or a configured `browser`.
 - [lvim-utils](https://github.com/lvim-tech/lvim-utils) (palette theme + merge) and
   [lvim-ui](https://github.com/lvim-tech/lvim-ui) (the `pick` chooser and prompts).

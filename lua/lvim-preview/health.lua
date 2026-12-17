@@ -78,11 +78,11 @@ end
 ---@param h table
 local function check_runtime(h)
     -- vim.fs.root, vim.base64 and vim.system (all 0.10) are what the plugin itself needs; the floor checked is
-    -- the set's, 0.12.
-    if vim.fn.has("nvim-0.12") == 1 then
-        h.ok("Neovim >= 0.12")
+    -- the set's, 0.13.
+    if vim.fn.has("nvim-0.13") == 1 then
+        h.ok("Neovim >= 0.13")
     else
-        h.error("Neovim >= 0.12 is required (the lvim-tech set targets 0.12)")
+        h.error("Neovim >= 0.13 is required (the lvim-tech set targets 0.13)")
     end
     local ok_bit = pcall(require, "bit")
     if ok_bit then
